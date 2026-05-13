@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --dark: #0f172a;
+            --darker: #020617;
+            --glass: rgba(255, 255, 255, 0.1);
+            --text: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 100vh;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border);
+            padding: 2rem 0;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 1rem 0;
+        }
+
+        .nav-item {
+            margin: 0.25rem 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link.active {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--primary);
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 0.75rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .header-title {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .clock {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.3);
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Tables */
+        .table-container {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .search-box {
+            position: relative;
+            width: 300px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.5rem 2.5rem 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.875rem;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .action-btn {
+            padding: 0.25rem 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 0.25rem;
+        }
+
+        .edit-btn {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .edit-btn:hover {
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        .delete-btn {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.875rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            color: var(--text);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Attendance Section */
+        .attendance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .attendance-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .attendance-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.3);
+        }
+
+        .attendance-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        /* Branch Cards */
+        .branch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .branch-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .branch-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px -5px rgba(99, 102, 241, 0.3);
+        }
+
+        .branch-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .branch-count {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Progress Bars */
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
+            animation: slideInRight 0.3s ease;
+            z-index: 3000;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .notification.success {
+            border-left: 3px solid var(--success);
+        }
+
+        .notification.error {
+            border-left: 3px solid var(--danger);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .attendance-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2 class="sidebar-title">Attendance System</h2>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="#" class="nav-link active" onclick="showSection('dashboard')">
+                    <span class="nav-icon">📊</span>
+                    Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link" onclick="showSection('students')">
+                    <span class="nav-icon">👨‍🎓</span>
+                    Students
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link" onclick="showSection('teachers')">
+                    <span class="nav-icon">👨‍🏫</span>
+                    Teachers
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link" onclick="showSection('attendance')">
+                    <span class="nav-icon">✅</span>
+                    Attendance
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link" onclick="showSection('analytics')">
+                    <span class="nav-icon">📈</span>
+                    Analytics
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Mobile Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="header-title" id="sectionTitle">Dashboard</h1>
+            <div class="clock" id="clock"></div>
+        </header>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" class="section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Students</div>
+                    <div class="stat-value" id="totalStudents">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Teachers</div>
+                    <div class="stat-value" id="totalTeachers">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Present Today</div>
+                    <div class="stat-value" id="presentToday">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Absent Today</div>
+                    <div class="stat-value" id="absentToday">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">RFID Attendance</div>
+                    <div class="stat-value" id="rfidCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Manual Attendance</div>
+                    <div class="stat-value" id="manualCount">0</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h3 style="margin-bottom: 1rem;">Branch Overview</h3>
+                <div class="branch-grid" id="branchGrid"></div>
+            </div>
+        </div>
+
+        <!-- Students Section -->
+        <div id="studentsSection" class="section" style="display: none;">
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Student Management</h2>
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="search-box">
+                            <input type="text" class="search-input" id="studentSearch" placeholder="Search students...">
+                            <span class="search-icon">🔍</span>
+                        </div>
+                        <select class="form-input" id="branchFilter" style="width: auto;">
+                            <option value="">All Branches</option>
+                            <option value="CSE">CSE</option>
+                            <option value="IoT">IoT</option>
+                            <option value="EC">EC</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                        <button class="btn" onclick="openStudentModal()">Add Student</button>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Roll Number</th>
+                            <th>Branch</th>
+                            <th>Year</th>
+                            <th>RFID ID</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Teachers Section -->
+        <div id="teachersSection" class="section" style="display: none;">
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Teacher Management</h2>
+                    <button class="btn" onclick="openTeacherModal()">Add Teacher</button>
+                </div>
+                <div class="branch-grid" id="teachersGrid"></div>
+            </div>
+        </div>
+
+        <!-- Attendance Section -->
+        <div id="attendanceSection" class="section" style="display: none;">
+            <div class="attendance-grid">
+                <div class="attendance-card">
+                    <div class="attendance-icon">📶</div>
+                    <h3 class="attendance-title">RFID Attendance</h3>
+                    <button class="btn" onclick="simulateRFIDAttendance()">Simulate RFID Scan</button>
+                </div>
+                <div class="attendance-card">
+                    <div class="attendance-icon">✏️</div>
+                    <h3 class="attendance-title">Manual Attendance</h3>
+                    <select class="form-input" id="manualStudentSelect" style="width: 100%; margin-bottom: 1rem;">
+                        <option value="">Select Student</option>
+                    </select>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn" onclick="markAttendance('Present')"
+                            style="flex: 1; padding: 0.5rem;">Present</button>
+                        <button class="btn" onclick="markAttendance('Absent')"
+                            style="flex: 1; padding: 0.5rem;">Absent</button>
+                        <button class="btn" onclick="markAttendance('Late')"
+                            style="flex: 1; padding: 0.5rem;">Late</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h2 class="table-title">Attendance History</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Roll Number</th>
+                            <th>Status</th>
+                            <th>Method</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div id="analyticsSection" class="section" style="display: none;">
+            <div class="table-container">
+                <h3 style="margin-bottom: 1rem;">Attendance Overview</h3>
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Present</span>
+                        <span id="presentPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="presentBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Absent</span>
+                        <span id="absentPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="absentBar"
+                            style="width: 0%; background: linear-gradient(90deg, #ef4444, #dc2626)"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h3 style="margin-bottom: 1rem;">Attendance Methods</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    <div>
+                        <h4 style="text-align: center; margin-bottom: 1rem;">RFID</h4>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--primary);" id="rfidAnalytics">0
+                            </div>
+                            <div style="color: var(--text-secondary);">Scans</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 style="text-align: center; margin-bottom: 1rem;">Manual</h4>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--secondary);"
+                                id="manualAnalytics">0</div>
+                            <div style="color: var(--text-secondary);">Entries</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Student Modal -->
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="studentModalTitle">Add Student</h2>
+                <button class="close-btn" onclick="closeStudentModal()">×</button>
+            </div>
+            <form id="studentForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-input" id="studentName" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Roll Number</label>
+                        <input type="text" class="form-input" id="studentRoll" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Branch</label>
+                        <select class="form-input" id="studentBranch" required>
+                            <option value="">Select Branch</option>
+                            <option value="CSE">CSE</option>
+                            <option value="IoT">IoT</option>
+                            <option value="EC">EC</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select class="form-input" id="studentYear" required>
+                            <option value="">Select Year</option>
+                            <option value="1">1st Year</option>
+                            <option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option>
+                            <option value="4">4th Year</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">RFID ID</label>
+                    <input type="text" class="form-input" id="studentRFID" required>
+                </div>
+                <button type="submit" class="btn">Save Student</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Teacher Modal -->
+    <div id="teacherModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add Teacher</h2>
+                <button class="close-btn" onclick="closeTeacherModal()">×</button>
+            </div>
+            <form id="teacherForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Teacher Name</label>
+                        <input type="text" class="form-input" id="teacherName" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subject</label>
+                        <input type="text" class="form-input" id="teacherSubject" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Assigned Branch</label>
+                        <select class="form-input" id="teacherBranch" required>
+                            <option value="">Select Branch</option>
+                            <option value="CSE">CSE</option>
+                            <option value="IoT">IoT</option>
+                            <option value="EC">EC</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Assigned Year</label>
+                        <select class="form-input" id="teacherYear" required>
+                            <option value="">Select Year</option>
+                            <option value="1">1st Year</option>
+                            <option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option>
+                            <option value="4">4th Year</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Save Teacher</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Confirm Delete</h2>
+                <button class="close-btn" onclick="closeConfirmModal()">×</button>
+            </div>
+            <p id="confirmMessage">Are you sure you want to delete this item?</p>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+                <button class="btn" onclick="closeConfirmModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let students = [];
+        let teachers = [];
+        let attendanceRecords = [];
+        let currentEditingStudent = null;
+        let currentEditingTeacher = null;
+        let deleteCallback = null;
+
+        // Initialize with dummy data
+        function initializeDummyData() {
+            students = [
+                { id: 1, name: "John Doe", roll: "CSE001", branch: "CSE", year: "3", rfid: "RFID001" },
+                { id: 2, name: "Jane Smith", roll: "CSE002", branch: "CSE", year: "3", rfid: "RFID002" },
+                { id: 3, name: "Mike Johnson", roll: "IoT001", branch: "IoT", year: "2", rfid: "RFID003" },
+                { id: 4, name: "Sarah Williams", roll: "EC001", branch: "EC", year: "4", rfid: "RFID004" },
+                { id: 5, name: "David Brown", roll: "Mechanical001", branch: "Mechanical", year: "1", rfid: "RFID005" }
+            ];
+
+            teachers = [
+                { id: 1, name: "Prof. Anderson", subject: "Data Structures", branch: "CSE", year: "3" },
+                { id: 2, name: "Prof. Taylor", subject: "IoT Fundamentals", branch: "IoT", year: "2" },
+                { id: 3, name: "Prof. Davis", subject: "Electronics", branch: "EC", year: "4" }
+            ];
+
+            // Add some attendance records
+            attendanceRecords = [
+                { studentId: 1, studentName: "John Doe", roll: "CSE001", status: "Present", method: "RFID", time: new Date().toLocaleTimeString() },
+                { studentId: 2, studentName: "Jane Smith", roll: "CSE002", status: "Present", method: "Manual", time: new Date().toLocaleTimeString() },
+                { studentId: 3, studentName: "Mike Johnson", roll: "IoT001", status: "Absent", method: "Manual", time: new Date().toLocaleTimeString() }
+            ];
+        }
+
+        // Navigation
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+
+            // Show selected section
+            document.getElementById(section + 'Section').style.display = 'block';
+
+            // Update nav active state
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update title
+            const titles = {
+                'dashboard': 'Dashboard',
+                'students': 'Student Management',
+                'teachers': 'Teacher Management',
+                'attendance': 'Attendance Management',
+                'analytics': 'Analytics'
+            };
+            document.getElementById('sectionTitle').textContent = titles[section];
+
+            // Update content based on section
+            if (section === 'dashboard') {
+                updateDashboard();
+            } else if (section === 'students') {
+                updateStudentsTable();
+            } else if (section === 'teachers') {
+                updateTeachersGrid();
+            } else if (section === 'attendance') {
+                updateAttendanceTable();
+                updateManualStudentSelect();
+            } else if (section === 'analytics') {
+                updateAnalytics();
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Dashboard Updates
+        function updateDashboard() {
+            document.getElementById('totalStudents').textContent = students.length;
+            document.getElementById('totalTeachers').textContent = teachers.length;
+
+            const present = attendanceRecords.filter(r => r.status === 'Present').length;
+            const absent = attendanceRecords.filter(r => r.status === 'Absent').length;
+
+            document.getElementById('presentToday').textContent = present;
+            document.getElementById('absentToday').textContent = absent;
+
+            const rfidCount = attendanceRecords.filter(r => r.method === 'RFID').length;
+            const manualCount = attendanceRecords.filter(r => r.method === 'Manual').length;
+
+            document.getElementById('rfidCount').textContent = rfidCount;
+            document.getElementById('manualCount').textContent = manualCount;
+
+            updateBranchOverview();
+        }
+
+        function updateBranchOverview() {
+            const branchCounts = {};
+            const branches = ['CSE', 'IoT', 'EC', 'Mechanical', 'Civil'];
+
+            branches.forEach(branch => {
+                branchCounts[branch] = students.filter(s => s.branch === branch).length;
+            });
+
+            const branchGrid = document.getElementById('branchGrid');
+            branchGrid.innerHTML = '';
+
+            branches.forEach(branch => {
+                const card = document.createElement('div');
+                card.className = 'branch-card';
+                card.innerHTML = `
+                    <div class="branch-name">${branch}</div>
+                    <div class="branch-count">${branchCounts[branch]}</div>
+                `;
+                branchGrid.appendChild(card);
+            });
+        }
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            const dateString = now.toLocaleDateString();
+            document.getElementById('clock').textContent = `${dateString} ${timeString}`;
+        }
+
+        // Student Management
+        function openStudentModal(studentId = null) {
+            if (studentId) {
+                const student = students.find(s => s.id === studentId);
+                if (student) {
+                    currentEditingStudent = student;
+                    document.getElementById('studentModalTitle').textContent = 'Edit Student';
+                    document.getElementById('studentName').value = student.name;
+                    document.getElementById('studentRoll').value = student.roll;
+                    document.getElementById('studentBranch').value = student.branch;
+                    document.getElementById('studentYear').value = student.year;
+                    document.getElementById('studentRFID').value = student.rfid;
+                }
+            } else {
+                currentEditingStudent = null;
+                document.getElementById('studentModalTitle').textContent = 'Add Student';
+                document.getElementById('studentForm').reset();
+            }
+            document.getElementById('studentModal').style.display = 'block';
+        }
+
+        function closeStudentModal() {
+            document.getElementById('studentModal').style.display = 'none';
+            document.getElementById('studentForm').reset();
+            currentEditingStudent = null;
+        }
+
+        document.getElementById('studentForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const studentData = {
+                name: document.getElementById('studentName').value,
+                roll: document.getElementById('studentRoll').value,
+                branch: document.getElementById('studentBranch').value,
+                year: document.getElementById('studentYear').value,
+                rfid: document.getElementById('studentRFID').value
+            };
+
+            if (currentEditingStudent) {
+                // Update existing student
+                Object.assign(currentEditingStudent, studentData);
+                showNotification('Student updated successfully', 'success');
+            } else {
+                // Add new student
+                studentData.id = Date.now();
+                students.push(studentData);
+                showNotification('Student added successfully', 'success');
+            }
+
+            closeStudentModal();
+            updateStudentsTable();
+            updateDashboard();
+        });
+
+        function deleteStudent(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (student) {
+                document.getElementById('confirmMessage').textContent = `Are you sure you want to delete ${student.name}?`;
+                deleteCallback = () => {
+                    students = students.filter(s => s.id !== studentId);
+                    showNotification('Student deleted successfully', 'success');
+                    updateStudentsTable();
+                    updateDashboard();
+                    closeConfirmModal();
+                };
+                document.getElementById('confirmModal').style.display = 'block';
+            }
+        }
+
+        function deleteAllStudents() {
+            if (students.length === 0) {
+                showNotification('No students to delete', 'warning');
+                return;
+            }
+            document.getElementById('confirmMessage').textContent = `Are you sure you want to delete all ${students.length} students?`;
+            deleteCallback = () => {
+                students = [];
+                showNotification('All students deleted successfully', 'success');
+                updateStudentsTable();
+                updateDashboard();
+                closeConfirmModal();
+            };
+            document.getElementById('confirmModal').style.display = 'block';
+        }
+
+        function updateStudentsTable() {
+            const tbody = document.getElementById('studentsTableBody');
+            tbody.innerHTML = '';
+
+            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+            const branchFilter = document.getElementById('branchFilter').value;
+
+            let filteredStudents = students;
+
+            if (searchTerm) {
+                filteredStudents = filteredStudents.filter(s =>
+                    s.name.toLowerCase().includes(searchTerm) ||
+                    s.roll.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            if (branchFilter) {
+                filteredStudents = filteredStudents.filter(s => s.branch === branchFilter);
+            }
+
+            filteredStudents.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.name}</td>
+                    <td>${student.roll}</td>
+                    <td>${student.branch}</td>
+                    <td>${student.year} Year</td>
+                    <td>${student.rfid}</td>
+                    <td>
+                        <button class="action-btn edit-btn" onclick="openStudentModal(${student.id})">Edit</button>
+                        <button class="action-btn delete-btn" onclick="deleteStudent(${student.id})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Search and filter event listeners
+        document.getElementById('studentSearch').addEventListener('input', updateStudentsTable);
+        document.getElementById('branchFilter').addEventListener('change', updateStudentsTable);
+
+        // Teacher Management
+        function openTeacherModal(teacherId = null) {
+            if (teacherId) {
+                const teacher = teachers.find(t => t.id === teacherId);
+                if (teacher) {
+                    currentEditingTeacher = teacher;
+                    document.getElementById('teacherName').value = teacher.name;
+                    document.getElementById('teacherSubject').value = teacher.subject;
+                    document.getElementById('teacherBranch').value = teacher.branch;
+                    document.getElementById('teacherYear').value = teacher.year;
+                }
+            } else {
+                currentEditingTeacher = null;
+                document.getElementById('teacherForm').reset();
+            }
+            document.getElementById('teacherModal').style.display = 'block';
+        }
+
+        function closeTeacherModal() {
+            document.getElementById('teacherModal').style.display = 'none';
+            document.getElementById('teacherForm').reset();
+            currentEditingTeacher = null;
+        }
+
+        document.getElementById('teacherForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const teacherData = {
+                name: document.getElementById('teacherName').value,
+                subject: document.getElementById('teacherSubject').value,
+                branch: document.getElementById('teacherBranch').value,
+                year: document.getElementById('teacherYear').value
+            };
+
+            if (currentEditingTeacher) {
+                Object.assign(currentEditingTeacher, teacherData);
+                showNotification('Teacher updated successfully', 'success');
+            } else {
+                teacherData.id = Date.now();
+                teachers.push(teacherData);
+                showNotification('Teacher added successfully', 'success');
+            }
+
+            closeTeacherModal();
+            updateTeachersGrid();
+        });
+
+        function deleteTeacher(teacherId) {
+            const teacher = teachers.find(t => t.id === teacherId);
+            if (teacher) {
+                document.getElementById('confirmMessage').textContent = `Are you sure you want to delete ${teacher.name}?`;
+                deleteCallback = () => {
+                    teachers = teachers.filter(t => t.id !== teacherId);
+                    showNotification('Teacher deleted successfully', 'success');
+                    updateTeachersGrid();
+                    closeConfirmModal();
+                };
+                document.getElementById('confirmModal').style.display = 'block';
+            }
+        }
+
+        function updateTeachersGrid() {
+            const grid = document.getElementById('teachersGrid');
+            grid.innerHTML = '';
+
+            teachers.forEach(teacher => {
+                const card = document.createElement('div');
+                card.className = 'branch-card';
+                card.innerHTML = `
+                    <div class="branch-name">${teacher.name}</div>
+                    <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">${teacher.subject}</div>
+                    <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                        ${teacher.branch} - ${teacher.year} Year
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                        <button class="action-btn edit-btn" onclick="openTeacherModal(${teacher.id})">Edit</button>
+                        <button class="action-btn delete-btn" onclick="deleteTeacher(${teacher.id})">Delete</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Attendance Management
+        function simulateRFIDAttendance() {
+            if (students.length === 0) {
+                showNotification('No students available', 'warning');
+                return;
+            }
+
+            const randomStudent = students[Math.floor(Math.random() * students.length)];
+            const attendance = {
+                studentId: randomStudent.id,
+                studentName: randomStudent.name,
+                roll: randomStudent.roll,
+                status: 'Present',
+                method: 'RFID',
+                time: new Date().toLocaleTimeString()
+            };
+
+            attendanceRecords.push(attendance);
+            showNotification(`Attendance marked via RFID for ${randomStudent.name}`, 'success');
+            updateAttendanceTable();
+            updateDashboard();
+        }
+
+        function markAttendance(status) {
+            const studentSelect = document.getElementById('manualStudentSelect');
+            const studentId = parseInt(studentSelect.value);
+
+            if (!studentId) {
+                showNotification('Please select a student', 'warning');
+                return;
+            }
+
+            const student = students.find(s => s.id === studentId);
+            if (student) {
+                const attendance = {
+                    studentId: student.id,
+                    studentName: student.name,
+                    roll: student.roll,
+                    status: status,
+                    method: 'Manual',
+                    time: new Date().toLocaleTimeString()
+                };
+
+                attendanceRecords.push(attendance);
+                showNotification(`Attendance marked as ${status} for ${student.name}`, 'success');
+                updateAttendanceTable();
+                updateDashboard();
+            }
+        }
+
+        function updateManualStudentSelect() {
+            const select = document.getElementById('manualStudentSelect');
+            select.innerHTML = '<option value="">Select Student</option>';
+
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.name} (${student.roll})`;
+                select.appendChild(option);
+            });
+        }
+
+        function updateAttendanceTable() {
+            const tbody = document.getElementById('attendanceTableBody');
+            tbody.innerHTML = '';
+
+            const recentRecords = attendanceRecords.slice(-10).reverse();
+
+            recentRecords.forEach(record => {
+                const row = document.createElement('tr');
+                const statusColor = record.status === 'Present' ? 'var(--success)' :
+                    record.status === 'Late' ? 'var(--warning)' : 'var(--danger)';
+
+                row.innerHTML = `
+                    <td>${record.studentName}</td>
+                    <td>${record.roll}</td>
+                    <td style="color: ${statusColor}; font-weight: 600;">${record.status}</td>
+                    <td>${record.method}</td>
+                    <td>${record.time}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Analytics
+        function updateAnalytics() {
+            const totalRecords = attendanceRecords.length;
+            const presentCount = attendanceRecords.filter(r => r.status === 'Present').length;
+            const absentCount = attendanceRecords.filter(r => r.status === 'Absent').length;
+            const rfidCount = attendanceRecords.filter(r => r.method === 'RFID').length;
+            const manualCount = attendanceRecords.filter(r => r.method === 'Manual').length;
+
+            const presentPercent = totalRecords > 0 ? Math.round((presentCount / totalRecords) * 100) : 0;
+            const absentPercent = totalRecords > 0 ? Math.round((absentCount / totalRecords) * 100) : 0;
+
+            document.getElementById('presentPercent').textContent = presentPercent + '%';
+            document.getElementById('absentPercent').textContent = absentPercent + '%';
+            document.getElementById('presentBar').style.width = presentPercent + '%';
+            document.getElementById('absentBar').style.width = absentPercent + '%';
+
+            document.getElementById('rfidAnalytics').textContent = rfidCount;
+            document.getElementById('manualAnalytics').textContent = manualCount;
+        }
+
+        // Modal Controls
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').style.display = 'none';
+            deleteCallback = null;
+        }
+
+        function confirmDelete() {
+            if (deleteCallback) {
+                deleteCallback();
+            }
+        }
+
+        // Notifications
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideInRight 0.3s ease reverse';
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeDummyData();
+            updateDashboard();
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Add delete all students button to students section
+            const studentsHeader = document.querySelector('#studentsSection .table-header');
+            const deleteAllBtn = document.createElement('button');
+            deleteAllBtn.className = 'btn btn-danger';
+            deleteAllBtn.textContent = 'Delete All Students';
+            deleteAllBtn.onclick = deleteAllStudents;
+            studentsHeader.appendChild(deleteAllBtn);
+        });
+    </script>
+</body>
+
+</html>
